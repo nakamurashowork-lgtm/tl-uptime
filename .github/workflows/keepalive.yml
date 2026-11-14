@@ -1,0 +1,31 @@
+name: keepalive
+
+# 公開リポジトリは 60 日更新が無いと、定期実行が止められる（GitHub の決まり）。
+# 月 1 回、小さなコミット（keepalive.md の日付）を足し、uptime のワークフローを有効にし直す。
+on:
+  schedule:
+    - cron: "41 2 1 * *" # 毎月 1 日 11:41（日本時間）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 日付を書いてコミットする
+        run: |
+          date -u +"最後の keepalive: %Y-%m-%dT%H:%M:%SZ" > keepalive.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add keepalive.md
+          git diff --cached --quiet || git commit -m "keepalive $(date -u +%Y-%m)"
+          git push
+      - name: uptime を有効にし直す
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable uptime.yml --repo "${{ github.repository }}"

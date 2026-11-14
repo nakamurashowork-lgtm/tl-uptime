@@ -1,0 +1,35 @@
+name: uptime
+
+# 外から TL-NET と LP を 1 時間ごとに開く（2026-11-14 オーナー「1時間ごとでいいよ」）。
+# 失敗すると、GitHub がこのワークフローの定期実行を最後に直した人（オーナーのアカウント）にメールで知らせる。
+on:
+  schedule:
+    - cron: "17 * * * *" # 毎時 17 分（UTC。0 分は GitHub が混むので避ける）
+  workflow_dispatch:
+    inputs:
+      force_fail:
+        description: "通知の確かめのため、わざと失敗にする"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 外から開く
+        env:
+          FORCE_FAIL: ${{ inputs.force_fail || 'false' }}
+          LP_URL: ${{ vars.LP_URL }}
+        run: |
+          bash check.sh \
+            "TL-NET|https://trust-link-net.com/|^(2|3)[0-9][0-9]$" \
+            "LP|${LP_URL}|^200$"
